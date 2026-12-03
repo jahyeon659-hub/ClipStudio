@@ -17,8 +17,10 @@ Release 에 `ClipStudio-Setup-<버전>.exe` 가 있고 버전이 더 높으면 "
    ```
 4. Release 만들기 (태그는 `v` + 버전)
    ```powershell
-   gh release create v0.1.1 "$env:LOCALAPPDATA\ClipStudio-build\release\ClipStudio-Setup-0.1.1.exe" --title "ClipStudio 0.1.1" --notes "바뀐 점"
+   gh release create v0.1.1 "$env:LOCALAPPDATA\ClipStudio-build\release\ClipStudio-Setup-0.1.1.exe" docs\ClipStudio-Guide.html --title "ClipStudio 0.1.1" --notes "바뀐 점"
    ```
+   - 사용 설명서 `docs\ClipStudio-Guide.html` 도 함께 첨부합니다(화면이 바뀌었으면 설명서 그림·버전 표기도 먼저 고치기).
+     첨부 파일 이름에 한글을 쓰면 GitHub 가 지우므로 영어 이름을 유지합니다.
    - Draft / Pre-release 로 만들면 직원에게 알림이 가지 않습니다(시험용으로 쓸 수 있음).
 
 ## 주의

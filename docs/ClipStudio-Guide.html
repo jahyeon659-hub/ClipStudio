@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ClipStudio 사용 안내</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — 직원용 설치·사용 안내, 글보다 그림
+   IDEA 지하철 노선도: 1번 역부터 6번 역까지 따라가면 끝
+   PICTURE 맨 위 노선도 + 각 단계마다 실제 화면을 본뜬 그림, 누를 곳에 빨간 동그라미
+   COLOUR 흰 바탕, 검정 글씨, 노선 파랑 #0a5cff, 누를 곳 빨강 #e6261f, 주의 노랑 #ffb400, 완료 초록 #00a05a
+   TYPE Figtree 800(숫자) + Noto Sans KR
+   LAYOUT 노트북: 제목 위, 노선도 가로 / 각 단계는 왼쪽 설명·오른쪽 화면. 휴대폰: 노선도 세로, 설명→화면 순 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef0f3);--mut:light-dark(#5b6270,#9aa3b2);--panel:light-dark(#f3f5f8,#171b22);--rule:light-dark(#e3e6eb,#2a303a);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:900}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.02em;margin:6px 0 10px;font-weight:900}
+.lead{font-size:18px;color:var(--mut);margin:0}
+.no{font:800 15px Figtree,sans-serif}
+.good{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.good span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--panel);font-weight:700;font-size:15px}
+.good i{width:22px;height:22px;border-radius:50%;background:var(--red);position:relative;flex:none}
+.good i::after{content:"";position:absolute;left:5px;top:10px;width:12px;height:3px;background:#fff;transform:rotate(-45deg)}
+.good b.ok{background:var(--green)}
+/* 노선도 */
+.route{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:34px}
+.route::before{content:"";position:absolute;left:7%;right:7%;top:26px;height:10px;border-radius:5px;background:var(--blue)}
+.st{position:relative;text-align:center;text-decoration:none;color:var(--ink);padding:0 4px}
+.st .c{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 10px;border-radius:50%;background:var(--bg);border:7px solid var(--blue);font:800 22px Figtree,sans-serif}
+.st.end .c{background:var(--green);border-color:var(--green);color:#fff}
+.st b{display:block;font-size:16px;line-height:1.3}
+.st small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.st:hover .c{background:var(--blue);color:#fff}
+/* 단계 */
+.step{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:clamp(20px,4vw,56px);align-items:start;border-top:1px solid var(--rule)}
+.badge{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--blue);color:#fff;font:800 24px Figtree,sans-serif}
+.todo{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px}
+.todo li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:17px}
+.todo li>.n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font:800 15px Figtree,sans-serif;margin-top:1px}
+.todo li>.n.k{background:var(--panel);color:var(--ink);border:1px solid var(--rule)}
+.warn{margin-top:16px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--amber) 22%,var(--bg));border-left:6px solid var(--amber);font-size:15px}
+.tip{margin-top:12px;font-size:14px;color:var(--mut)}
+.k{font-weight:700}
+.btnlbl{display:inline-block;padding:1px 9px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);font-weight:700;font-size:15px;white-space:nowrap}
+.shots{display:grid;gap:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cap{font-size:14px;color:var(--mut);margin-top:6px;text-align:center}
+/* 화면 그림 공통 (실제 화면처럼 밝게 고정) */
+.win{background:#fff;color:#1b1f24;border-radius:10px;border:1px solid #cfd5dd;box-shadow:0 6px 20px rgba(0,0,0,.08);overflow:hidden;font-size:14px;line-height:1.45}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#eef1f5;border-bottom:1px solid #dde2e8;font-size:12px;color:#5b6270}
+.bar .dots{display:flex;gap:5px}.bar .dots i{width:9px;height:9px;border-radius:50%;background:#c9cfd8}
+.addr{flex:1;background:#fff;border-radius:6px;padding:3px 10px;overflow-wrap:anywhere}
+.in{padding:14px 16px}
+.hit{position:relative;outline:3px solid var(--red);outline-offset:3px;border-radius:6px}
+.hit::after{content:attr(data-n);position:absolute;right:-14px;top:-16px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:800 14px/26px Figtree,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff}
+.wb{display:inline-block;padding:5px 12px;border-radius:6px;border:1px solid #c9cfd8;background:#f6f8fa;font-weight:700;font-size:13px;white-space:nowrap}
+.wb.pri{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.wb.grn{background:#1f883d;border-color:#1f883d;color:#fff}
+.asset{display:flex;align-items:center;gap:10px;padding:9px 10px;border-top:1px solid #e6e9ee}
+.asset .f{width:16px;height:20px;border:2px solid #8a94a3;border-radius:3px;flex:none}
+.asset .nm{flex:1;overflow-wrap:anywhere}
+.asset .sz{color:#6b7380;font-size:12px;white-space:nowrap}
+.no-go{opacity:.55;text-decoration:line-through}
+.x{color:var(--red);font-weight:700;font-size:12px;white-space:nowrap;text-decoration:none;display:inline-block}
+.ss{background:#0a64ad;color:#fff;padding:18px;border-radius:10px;min-height:220px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.ss h4{margin:0;font-size:20px;font-weight:500}
+.ss .lnk{text-decoration:underline;font-weight:700;align-self:flex-start}
+.ss .row{margin-top:auto;display:flex;gap:8px;justify-content:flex-end}
+.ss .sb{padding:6px 16px;border:1px solid #fff;font-weight:700;white-space:nowrap}
+.ss .hit{outline-color:#ffd04d}.ss .hit::after{background:var(--red);box-shadow:0 0 0 3px #0a64ad}
+.wiz{padding:12px;min-height:150px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.wiz .t{font-weight:700}
+.chk{display:flex;gap:7px;align-items:center}
+.chk i{width:15px;height:15px;border:2px solid #1f6feb;background:#1f6feb;border-radius:3px;position:relative;flex:none}
+.chk i::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.wiz .row{margin-top:auto;display:flex;justify-content:flex-end}
+.dl{display:flex;flex-direction:column;gap:10px}
+.dl .msg{display:flex;gap:10px;align-items:flex-start}
+.dl .msg i{width:20px;height:20px;border-radius:50%;background:var(--amber);flex:none;margin-top:2px}
+.menu{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+/* ClipStudio 창 */
+.cs-top{display:flex;align-items:center;gap:14px;padding:10px 14px;background:#111827;color:#fff;flex-wrap:wrap}
+.cs-top b{font-size:15px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:4px 10px;border-radius:6px;color:#c9d1dc;font-size:13px;white-space:nowrap}
+.tab.on{background:#fff;color:#111827;font-weight:700}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.slot{border:1px solid #dde2e8;border-radius:8px;padding:10px}
+.slot h5{margin:0 0 6px;font-size:14px}
+.slot.wide{grid-column:1/-1}
+.slot .e{color:#6b7380;font-size:12px;margin-bottom:8px}
+.ord{display:flex;flex-direction:column;gap:2px}.ord span{font-size:10px;line-height:1;border:1px solid #c9cfd8;border-radius:3px;padding:2px 4px;background:#f6f8fa}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #e6e9ee}
+.kv .p{background:#f3f5f8;border-radius:6px;padding:4px 8px;font-size:12px;overflow-wrap:anywhere}
+/* 사용 흐름 */
+.flow{background:var(--panel);border-radius:14px;padding:18px}
+.flow h3{margin:0 0 4px;font-size:22px;font-weight:900;letter-spacing:-.02em}
+.flow .sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.path li{display:grid;grid-template-columns:34px 1fr;gap:12px;position:relative;padding-bottom:14px}
+.path li::before{content:"";position:absolute;left:15px;top:30px;bottom:0;width:4px;background:var(--blue);border-radius:2px}
+.path li:last-child::before{display:none}
+.path li>.n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);border:4px solid var(--blue);font:800 15px Figtree,sans-serif}
+.path li:last-child>.n{background:var(--green);border-color:var(--green);color:#fff}
+.path li>div{padding-top:4px;font-size:16px}
+.opt{font-size:12px;font-weight:700;color:#7a5200;background:color-mix(in srgb,var(--amber) 35%,#fff);border-radius:4px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.made{margin-top:6px}
+.made .lb{font-size:13px;font-weight:700;margin-bottom:6px}
+.seq{display:flex;height:46px;border-radius:8px;overflow:hidden;font-size:13px;font-weight:700;color:#fff}
+.seq span{display:grid;place-items:center;text-align:center;line-height:1.15;padding:0 4px}
+.s-hl{background:#ff7a1a;flex:1.2}.s-in{background:#6b4eff;flex:1.2}.s-main{background:var(--blue);flex:4}.s-ad{background:var(--amber);color:#3d2a00!important;flex:1.3}.s-out{background:#3a4150;flex:1.8}
+.upd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff7d6;border-bottom:1px solid #f0dc8a;flex-wrap:wrap;font-size:13px}
+.upd .sp{flex:1}
+/* 문제 해결 */
+.faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:16px}
+.q{border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.q .s{font-weight:900;font-size:17px}
+.q .a{margin-top:6px;color:var(--mut);font-size:15px}
+.q .a b{color:var(--ink)}
+.help{display:flex;gap:16px;align-items:center;margin-top:24px;padding:18px 20px;border-radius:14px;background:var(--blue);color:#fff;font-size:18px;font-weight:700}
+.help svg{flex:none}
+.foot{color:var(--mut);font-size:13px;margin-top:14px}
+/* 준비물 */
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
+.need div{background:var(--panel);border-radius:12px;padding:14px;text-align:center;font-size:15px;font-weight:700}
+.need div.must{outline:3px solid var(--amber)}
+.need svg{display:block;margin:0 auto 8px;width:54px;height:54px;stroke:var(--ink);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.need small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+@media(max-width:860px){.step{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ .route{grid-template-columns:minmax(0,1fr);gap:8px}
+ .route::before{left:26px;right:auto;top:20px;bottom:20px;width:10px;height:auto}
+ .st{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:center;text-align:left}
+ .st .c{margin:0}
+ .two,.three,.slots{grid-template-columns:minmax(0,1fr)}
+ .slot.wide{grid-column:auto}
+}
+@media print{.band{padding-block:18px}.step{break-inside:avoid}}
+</style>
+
+<section class="band">
+ <div class="wrap">
+  <h1>ClipStudio 설치·사용 안내</h1>
+  <p class="lead">아래 <b style="color:var(--blue)">파란 선</b>을 1번부터 따라가세요. 그림 속 <b style="color:var(--red)">빨간 동그라미</b>가 누를 곳입니다.</p>
+  <div class="good">
+   <span><i></i>파이썬 설치 필요 없음</span>
+   <span><i></i>검은 명령 창(터미널) 필요 없음</span>
+   <span><i class="ok" style="background:var(--green)"></i>파일 하나 받아서 실행하면 끝</span>
+  </div>
+  <nav class="route" aria-label="순서">
+   <a class="st" href="#s0"><span class="c">0</span><span><b>준비물</b><small>파일 옮겨 두기</small></span></a>
+   <a class="st" href="#s1"><span class="c">1</span><span><b>받기</b><small>설치 파일</small></span></a>
+   <a class="st" href="#s2"><span class="c">2</span><span><b>설치</b><small>경고 창 넘기기</small></span></a>
+   <a class="st" href="#s3"><span class="c">3</span><span><b>소재 등록</b><small>처음 한 번만</small></span></a>
+   <a class="st" href="#s4"><span class="c">4</span><span><b>저장 폴더</b><small>처음 한 번만</small></span></a>
+   <a class="st" href="#s5"><span class="c">5</span><span><b>사용</b><small>완성본 만들기</small></span></a>
+   <a class="st end" href="#s6"><span class="c">6</span><span><b>업데이트</b><small>버튼 하나</small></span></a>
+  </nav>
+ </div>
+</section>
+
+<!-- 0 준비물 -->
+<section class="band" id="s0"><div class="wrap step">
+ <div>
+  <span class="badge">0</span>
+  <h2>준비물</h2>
+  <p class="lead">설치 전에 이것만 확인하세요.</p>
+  <div class="warn"><b>노란 테두리 2개는 꼭!</b><br>인트로·아웃트로·중간광고 영상은 다른 PC로 <b>저절로 넘어가지 않습니다.</b> USB 등으로 직접 옮겨 두세요.</div>
+ </div>
+ <div class="need">
+  <div><svg viewBox="0 0 54 54"><rect x="9" y="10" width="36" height="24" rx="3"/><path d="M4 42h46l-4-6H8z"/></svg>Windows 10·11<small>노트북 또는 PC</small></div>
+  <div><svg viewBox="0 0 54 54"><path d="M8 22a28 28 0 0 1 38 0M14 29a19 19 0 0 1 26 0M20 36a10 10 0 0 1 14 0"/><circle cx="27" cy="43" r="2.5"/></svg>인터넷<small>설치·자막 받기에 필요</small></div>
+  <div class="must"><svg viewBox="0 0 54 54"><rect x="7" y="12" width="40" height="30" rx="3"/><path d="M7 19h40M7 35h40M13 12v7M21 12v7M29 12v7M37 12v7M13 35v7M21 35v7M29 35v7M37 35v7"/></svg>원본 영상<small>그 PC에 받아 두기</small></div>
+  <div class="must"><svg viewBox="0 0 54 54"><rect x="19" y="4" width="16" height="12" rx="1"/><rect x="14" y="16" width="26" height="34" rx="4"/><path d="M23 9h2M29 9h2"/></svg>인트로·아웃트로·<br>중간광고 영상<small>USB 등으로 옮기기</small></div>
+  <div><svg viewBox="0 0 54 54"><path d="M6 16h16l4 5h22v23H6z"/><path d="M6 26h42"/></svg>저장 공간<small>넉넉하게 (방송 1편 수 GB)</small></div>
+ </div>
+</div></section>
+
+<!-- 1 받기 -->
+<section class="band" id="s1"><div class="wrap step">
+ <div>
+  <span class="badge">1</span>
+  <h2>설치 파일 받기</h2>
+  <ul class="todo">
+   <li><span class="n k">↗</span><div>인터넷 창을 열고 이 주소로 들어갑니다.<br><a href="https://github.com/jahyeon659-hub/ClipStudio/releases/latest" style="font-weight:700;overflow-wrap:anywhere">github.com/jahyeon659-hub/ClipStudio/releases/latest</a></div></li>
+   <li><span class="n">1</span><div><b>ClipStudio-Setup-…exe</b> 를 누릅니다.</div></li>
+   <li><span class="n">2</span><div>“흔히 받는 파일이 아닙니다” 경고가 나오면 <span class="btnlbl">⋯</span> → <span class="btnlbl">유지</span></div></li>
+  </ul>
+  <p class="tip">설치에 필요한 건 <b>Setup</b> 파일 하나뿐입니다. “Source code” 는 받지 마세요.<br>숫자(0.2.0)는 새 버전이 나오면 바뀝니다.</p>
+ </div>
+ <div class="shots">
+  <div class="win">
+   <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">github.com/jahyeon659-hub/ClipStudio/releases</span></div>
+   <div class="in">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:20px">ClipStudio 0.2.0</b><span style="border:1px solid #1f883d;color:#1f883d;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700">Latest</span></div>
+    <div style="margin:14px 0 6px;font-weight:700">▾ Assets 4</div>
+    <div class="asset"><span class="f"></span><span class="nm"><span class="hit" data-n="1" style="color:#0969da;font-weight:700">ClipStudio-Setup-0.2.0.exe</span></span><span class="sz">154 MB</span></div>
+    <div class="asset"><span class="f"></span><span class="nm" style="color:#0969da">ClipStudio-Guide.html</span><span class="sz">이 설명서</span></div>
+    <div class="asset no-go"><span class="f"></span><span class="nm">Source code (zip)</span></div>
+    <div class="asset no-go"><span class="f"></span><span class="nm">Source code (tar.gz)</span><span class="x">✕ 받지 않기</span></div>
+   </div>
+  </div>
+  <div class="win">
+   <div class="bar">받은 파일</div>
+   <div class="in dl">
+    <div class="msg"><i></i><div><b>ClipStudio-Setup-0.2.0.exe</b><br>흔히 다운로드되는 파일이 아닙니다.</div></div>
+    <div class="menu"><span class="wb">삭제</span><span class="wb hit" data-n="2">⋯</span><span style="align-self:center;font-weight:700">→</span><span class="wb hit" data-n="2" style="background:#fff">유지</span></div>
+   </div>
+  </div>
+  <div class="cap">인터넷 창 종류에 따라 모양은 조금 달라요. ‘유지’ 또는 ‘계속’을 누르면 됩니다.</div>
+ </div>
+</div></section>
+
+<!-- 2 설치 -->
+<section class="band" id="s2"><div class="wrap step">
+ <div>
+  <span class="badge">2</span>
+  <h2>설치하기</h2>
+  <ul class="todo">
+   <li><span class="n k">▶</span><div>받은 파일을 <b>두 번</b> 누릅니다.</div></li>
+   <li><span class="n">1</span><div>파란 창이 뜨면 <span class="btnlbl">추가 정보</span></div></li>
+   <li><span class="n">2</span><div><span class="btnlbl">실행</span></div></li>
+   <li><span class="n">3</span><div><b>바탕화면에 바로가기</b> 체크 → <span class="btnlbl">다음</span> → <span class="btnlbl">설치</span></div></li>
+   <li><span class="n">4</span><div><span class="btnlbl">마침</span> 누르면 프로그램이 켜집니다.</div></li>
+  </ul>
+  <div class="warn">파란 경고 창은 <b>고장이나 바이러스가 아닙니다.</b> 처음 설치할 때 한 번만 나옵니다.</div>
+  <p class="tip">다음부터는 바탕화면의 <b>ClipStudio</b> 아이콘으로 켭니다.</p>
+ </div>
+ <div class="shots">
+  <div class="two">
+   <div>
+    <div class="ss"><h4>Windows의 PC 보호</h4><div>Microsoft Defender SmartScreen에서 인식할 수 없는 앱의 시작을 차단했습니다.</div><span class="lnk hit" data-n="1">추가 정보</span><div class="row"><span class="sb">실행 안 함</span></div></div>
+   </div>
+   <div>
+    <div class="ss"><h4>Windows의 PC 보호</h4><div>앱: ClipStudio-Setup-0.2.0.exe<br>게시자: 알 수 없는 게시자</div><div class="row"><span class="sb hit" data-n="2">실행</span><span class="sb">실행 안 함</span></div></div>
+   </div>
+  </div>
+  <div class="three">
+   <div class="win"><div class="bar">ClipStudio 설치</div><div class="wiz"><span class="t">추가 작업 선택</span><span class="chk hit" data-n="3"><i></i>바탕화면에 바로가기 만들기</span><div class="row"><span class="wb pri">다음 &gt;</span></div></div></div>
+   <div class="win"><div class="bar">ClipStudio 설치</div><div class="wiz"><span class="t">설치 준비 완료</span><span style="color:#6b7380">설치를 누르면 시작합니다.</span><div class="row"><span class="wb pri hit" data-n="3">설치</span></div></div></div>
+   <div class="win"><div class="bar">ClipStudio 설치</div><div class="wiz"><span class="t">설치 완료</span><span class="chk"><i></i>ClipStudio 실행</span><div class="row"><span class="wb pri hit" data-n="4">마침</span></div></div></div>
+  </div>
+ </div>
+</div></section>
+
+<!-- 3 소재 등록 -->
+<section class="band" id="s3"><div class="wrap step">
+ <div>
+  <span class="badge">3</span>
+  <h2>소재 등록 <small style="font-size:16px;color:var(--mut);font-weight:500">처음 한 번만</small></h2>
+  <ul class="todo">
+   <li><span class="n">1</span><div>위쪽 <span class="btnlbl">소재 관리</span></div></li>
+   <li><span class="n">2</span><div>인트로·중간광고: <span class="btnlbl">파일 선택해 등록…</span> → 0번에서 옮겨 둔 영상 고르기</div></li>
+   <li><span class="n">3</span><div>아웃트로: <span class="btnlbl">+ 아웃트로 추가</span> 로 하나씩. 순서는 <span class="btnlbl">▲</span><span class="btnlbl">▼</span></div></li>
+  </ul>
+  <p class="tip">한 번 등록하면 끄고 켜도, 업데이트해도 그대로 남아요. 바꾸려면 <span class="btnlbl">교체</span>.</p>
+ </div>
+ <div class="win">
+  <div class="cs-top"><b>ClipStudio</b><div class="tabs"><span class="tab">클립 만들기</span><span class="tab">방송 분할하기</span><span class="tab on hit" data-n="1">소재 관리</span><span class="tab">설정</span></div></div>
+  <div class="slots">
+   <div class="slot"><h5>인트로</h5><div class="e">인트로 없음</div><span class="wb hit" data-n="2">파일 선택해 등록…</span></div>
+   <div class="slot"><h5>중간광고</h5><div class="e">중간광고 없음</div><span class="wb hit" data-n="2">파일 선택해 등록…</span></div>
+   <div class="slot wide"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h5>아웃트로</h5><span class="wb hit" data-n="3">+ 아웃트로 추가</span></div>
+    <div class="asset"><span class="ord"><span>▲</span><span>▼</span></span><span class="nm"><b>아웃트로1</b> · 구독 안내.mp4</span><span class="wb">미리보기</span></div>
+    <div class="asset"><span class="ord"><span>▲</span><span>▼</span></span><span class="nm"><b>아웃트로2</b> · 다음 방송 예고.mp4</span><span class="wb">미리보기</span></div>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<!-- 4 저장 폴더 -->
+<section class="band" id="s4"><div class="wrap step">
+ <div>
+  <span class="badge">4</span>
+  <h2>저장 폴더 정하기 <small style="font-size:16px;color:var(--mut);font-weight:500">처음 한 번만</small></h2>
+  <ul class="todo">
+   <li><span class="n">1</span><div>위쪽 <span class="btnlbl">설정</span></div></li>
+   <li><span class="n">2</span><div>기본 저장 폴더 옆 <span class="btnlbl">변경…</span> → 완성본을 모아 둘 폴더 고르기</div></li>
+  </ul>
+  <p class="tip">“프로그램을 켤 때 새 버전 확인”은 켜 두세요.</p>
+ </div>
+ <div class="win">
+  <div class="cs-top"><b>ClipStudio</b><div class="tabs"><span class="tab">클립 만들기</span><span class="tab">방송 분할하기</span><span class="tab">소재 관리</span><span class="tab on hit" data-n="1">설정</span></div></div>
+  <div class="kv"><b>기본 저장 폴더</b><span class="p">D:\완성본</span><span class="wb hit" data-n="2">변경…</span></div>
+  <div class="kv"><b>버전</b><span>0.2.0</span><span class="wb">업데이트 확인</span></div>
+  <div class="kv" style="grid-template-columns:auto 1fr"><span class="chk"><i></i></span><span>프로그램을 켤 때 새 버전 확인</span></div>
+ </div>
+</div></section>
+
+<!-- 5 사용 -->
+<section class="band" id="s5"><div class="wrap">
+ <div style="border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,56px)">
+  <span class="badge">5</span>
+  <h2>사용하기</h2>
+  <p class="lead">위쪽에서 할 일을 고르세요. 끝나면 <span class="btnlbl">저장 폴더 열기</span> 로 완성본을 확인합니다.</p>
+ </div>
+ <div class="two" style="margin-top:22px">
+  <div class="flow">
+   <h3>클립 만들기</h3>
+   <div class="sub">원하는 부분만 잘라서 만들 때</div>
+   <ol class="path">
+    <li><span class="n">1</span><div><span class="btnlbl">원본 선택…</span> 으로 영상 고르기</div></li>
+    <li><span class="n">2</span><div>영상을 보며 위치를 맞추고 <span class="btnlbl">시작으로</span> <span class="btnlbl">끝으로</span></div></li>
+    <li><span class="n">3</span><div><span class="btnlbl">하이라이트 시작</span> <span class="btnlbl">하이라이트 끝</span> <span class="opt">10초쯤 · 안 넣어도 됨</span></div></li>
+    <li><span class="n">4</span><div>붙일 아웃트로 고르기</div></li>
+    <li><span class="n">5</span><div><span class="btnlbl" style="background:var(--blue);color:#fff;border-color:var(--blue)">완성본 만들기</span></div></li>
+   </ol>
+   <div class="made"><div class="lb">이렇게 만들어져요</div>
+    <div class="seq"><span class="s-hl">하이라이트</span><span class="s-main">본 영상</span><span class="s-out">아웃트로</span></div>
+   </div>
+  </div>
+  <div class="flow">
+   <h3>방송 분할하기</h3>
+   <div class="sub">방송 전체를 1부·2부·3부로 나눌 때</div>
+   <ol class="path">
+    <li><span class="n">1</span><div><span class="btnlbl">원본 선택…</span> 으로 영상 고르기</div></li>
+    <li><span class="n">2</span><div>유튜브 주소 붙여넣기 → <span class="btnlbl">자막 받아 분석</span></div></li>
+    <li><span class="n">3</span><div>나눈 구간 확인. <b>‘확인 필요’</b> 가 있으면 이름 고치기</div></li>
+    <li><span class="n">4</span><div>1부 중간광고: <span class="btnlbl">넣기</span> → <span class="btnlbl">후보 찾기</span> → <span class="btnlbl">들어보기</span> → <span class="btnlbl">이 시점 사용</span> <span class="opt">선택</span></div></li>
+    <li><span class="n">5</span><div><span class="btnlbl" style="background:var(--blue);color:#fff;border-color:var(--blue)">완성본 만들기</span></div></li>
+   </ol>
+   <div class="made"><div class="lb">이렇게 만들어져요 (1부)</div>
+    <div class="seq"><span class="s-in">인트로</span><span class="s-main">본 영상</span><span class="s-ad">중간<br>광고</span><span class="s-main">본 영상</span><span class="s-out">아웃트로</span></div>
+    <div class="cap" style="text-align:left">2부·3부에는 중간광고가 들어가지 않아요.</div>
+   </div>
+  </div>
+ </div>
+ <div class="warn">만드는 동안 <b>프로그램을 끄지 마세요.</b> 방송 1편은 수십 분 걸릴 수 있어요. 그래픽카드가 있는 PC는 <b>빠른 처리(그래픽카드 사용)</b>에 체크하면 더 빨라요.</div>
+</div></section>
+
+<!-- 6 업데이트 -->
+<section class="band" id="s6"><div class="wrap step">
+ <div>
+  <span class="badge" style="background:var(--green)">6</span>
+  <h2>업데이트</h2>
+  <ul class="todo">
+   <li><span class="n">1</span><div>새 버전이 나오면 켤 때 노란 띠가 뜹니다. <span class="btnlbl">지금 업데이트</span></div></li>
+   <li><span class="n k">✓</span><div>잠시 꺼졌다가 저절로 다시 켜집니다. 등록한 소재·설정은 그대로입니다.</div></li>
+  </ul>
+  <p class="tip">작업 중이면 <span class="btnlbl">나중에</span> 를 누르고, 끝난 뒤 하세요.</p>
+ </div>
+ <div class="win">
+  <div class="cs-top"><b>ClipStudio</b><div class="tabs"><span class="tab on">클립 만들기</span><span class="tab">방송 분할하기</span><span class="tab">소재 관리</span><span class="tab">설정</span></div></div>
+  <div class="upd"><span>새 버전 0.3.0 이(가) 있습니다 (지금 0.2.0).</span><span class="sp"></span><span class="wb grn hit" data-n="1">지금 업데이트</span><span class="wb">나중에</span></div>
+  <div class="in" style="color:#9aa3b2;height:90px">…</div>
+ </div>
+</div></section>
+
+<!-- 문제 해결 -->
+<section class="band"><div class="wrap">
+ <div style="border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,56px)">
+  <h2>이럴 땐 이렇게</h2>
+ </div>
+ <div class="faq">
+  <div class="q"><div class="s">백신 프로그램이 막아요</div><div class="a">백신 알림에서 <b>허용</b> 또는 <b>예외</b>를 누르세요.</div></div>
+  <div class="q"><div class="s">설치가 아예 안 돼요</div><div class="a">회사 보안 설정 때문일 수 있어요. <b>담당자에게 연락</b>하세요.</div></div>
+  <div class="q"><div class="s">창이 하얗게만 나와요</div><div class="a">껐다가 다시 켜 보고, 그래도 같으면 <b>담당자에게 연락</b>하세요.</div></div>
+  <div class="q"><div class="s">자막 받기가 안 돼요</div><div class="a">인터넷 연결 확인 후 다시 누르세요. 그래도 안 되면 <b>자막 파일 불러오기…</b> 를 쓰세요.</div></div>
+  <div class="q"><div class="s">“소재 관리에서 등록하세요”</div><div class="a">소재를 아직 안 넣은 거예요. <b><a href="#s3">3번</a></b>을 해 주세요.</div></div>
+  <div class="q"><div class="s">완성본이 어디 있는지 몰라요</div><div class="a">끝난 뒤 <b>저장 폴더 열기</b> 또는 <b>파일 위치</b>를 누르세요.</div></div>
+ </div>
+ <div class="help">
+  <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><rect x="4" y="10" width="32" height="22" rx="4"/><circle cx="20" cy="21" r="6"/><path d="M13 10l3-4h8l3 4"/></svg>
+  <span>막히면 화면을 사진 찍어 담당자에게 보내 주세요.</span>
+ </div>
+ <p class="foot">ClipStudio 0.2.0 기준 안내입니다. 그림은 실제 화면을 단순하게 그린 것이라 조금 다를 수 있어요.</p>
+</div></section>
+
+</html>

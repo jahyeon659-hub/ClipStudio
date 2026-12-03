@@ -1,4 +1,10 @@
-# ClipStudio (개발용 안내)
+# ClipStudio
+
+> **사용하실 분은 여기부터:** [최신 버전 받기](https://github.com/jahyeon659-hub/ClipStudio/releases/latest) →
+> `ClipStudio-Setup-<버전>.exe` 를 받아 실행하면 끝입니다(파이썬·터미널 필요 없음).
+> 그림으로 된 설치·사용 설명서: 같은 페이지의 `ClipStudio-Guide.html` (받아서 두 번 누르면 열림) 또는 저장소의 [docs/ClipStudio-Guide.html](docs/ClipStudio-Guide.html)
+
+## 개발용 안내
 
 라이브 풀영상에서 완성본을 만드는 Windows 프로그램. 영상 처리는 각 PC에서 FFmpeg로 하며, 영상 업로드는 없음.
 

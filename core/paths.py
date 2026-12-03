@@ -39,6 +39,9 @@ def _tool(name):
     raise FileNotFoundError(f"{name} 를 찾을 수 없습니다. 프로그램을 다시 설치해 주세요.")
 
 
+tool = _tool
+
+
 def ffmpeg():
     return _tool("ffmpeg")
 

@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
-"""작업(원본 1개 → 완성본 여러 편) 검증과 실행.
+"""작업(원본 1개 → 완성본 여러 편) 검증과 실행. 두 가지 방식:
+
+클립 만들기 (mode="clip"):      하이라이트 → 본 영상 → 아웃트로들   (인트로·중간광고 없음)
+방송 분할하기 (mode="broadcast"): 인트로 → 본 영상(→ 중간광고 → 뒷부분) → 아웃트로들
+                                 중간광고는 1부(첫 클립)에만, 넣을지는 사용자가 선택.
 
 작업 내용(spec):
 {
-  "source": "D:\\\\원본.mp4",
-  "output_dir": "D:\\\\결과",
-  "clips": [{"name": "클립1_1부_박상규", "start": "00:25:07", "end": "01:15:27", "midroll": "00:58:12.4"},
-            {"name": "클립2_2부", "start": "01:16:08.5", "end": "02:06:23"}],
-  "use_gpu": false
+  "mode": "clip" | "broadcast",
+  "source": "D:\\\\원본.mp4", "output_dir": "D:\\\\결과", "use_gpu": false,
+  "outro_ids": ["…", "…"],          # 붙일 아웃트로(소재 관리의 id, 이 순서대로)
+  "use_intro": true,                # broadcast 만
+  "clips": [{"name": "…", "start": "00:25:07", "end": "01:15:27",
+             "hl_start": "00:40:01", "hl_end": "00:40:11",      # clip 만(비우면 하이라이트 없음)
+             "midroll": "00:58:12.4"}]                          # broadcast 의 첫 클립만
 }
-- 중간광고는 클립 1에만(기존 clip-auto 와 같음). 시점을 비워 두면 넣지 않음.
 - 원본 파일은 읽기만 함. 결과는 '이름.작업중.mp4' 로 만든 뒤 검증 후 '이름.mp4' 로 바꿈.
 - 같은 이름의 파일이 이미 있으면 덮어쓰지 않고 '이름 (2).mp4' 처럼 저장.
 """
@@ -23,20 +28,28 @@ from . import assets_store, encoder, packager, probe, settings
 from .ffmpeg_runner import Cancelled, run_ffmpeg
 from .timecode import hms_to_sec, is_timecode, safe_name, sec_to_hms
 
-MIDROLL_CLIP = 1  # 중간광고는 이 번호의 클립에만
+MIDROLL_CLIP = 1          # 방송 분할하기: 중간광고는 첫 클립(1부)에만
+HL_WARN_SEC = 30          # 하이라이트가 이보다 길면 참고 안내
 
 
 class Prepared:
     """검증을 통과한 작업."""
 
-    def __init__(self, spec, main, active, infos, clips, enc, out_dir):
-        self.spec, self.main, self.active, self.infos = spec, main, active, infos
+    def __init__(self, spec, main, infos, clips, enc, out_dir):
+        self.spec, self.main, self.infos = spec, main, infos
         self.clips, self.enc, self.out_dir = clips, enc, out_dir
+
+
+def _tc_err(i, what, v):
+    return f"{i}번 클립: {what} 시각 형식이 올바르지 않습니다: '{v}' (예: 01:25:07 또는 01:25:07.5)"
 
 
 def validate(spec):
     """(오류 목록, 참고 목록, Prepared|None)."""
     errors, notes = [], []
+    mode = spec.get("mode") or "clip"
+    if mode not in ("clip", "broadcast"):
+        return [f"알 수 없는 작업 방식: {mode}"], notes, None
     src = Path(str(spec.get("source") or ""))
     if not spec.get("source") or not src.is_file():
         return ["원본 영상 파일을 선택해 주세요."], notes, None
@@ -44,13 +57,15 @@ def validate(spec):
     if not main:
         return [f"원본 영상 정보를 읽을 수 없습니다: {src.name}"], notes, None
     dur = main["duration"]
-
-    out_dir = Path(str(spec.get("output_dir") or ""))
     if not spec.get("output_dir"):
         errors.append("저장 폴더를 선택해 주세요.")
+    out_dir = Path(str(spec.get("output_dir") or "."))
 
+    # 소재
     try:
-        active = assets_store.active()
+        sel = assets_store.select(intro=(mode == "broadcast" and spec.get("use_intro", True)),
+                                  outro_ids=spec.get("outro_ids"),
+                                  midroll=(mode == "broadcast"))
     except assets_store.AssetError as ex:
         return [str(ex)], notes, None
 
@@ -65,10 +80,12 @@ def validate(spec):
         elif name.lower() in names:
             errors.append(f"{i}번 클립: 이름 '{name}' 이(가) 다른 클립과 같습니다.")
         names.add(name.lower())
-        bad = [k for k in ("start", "end") if not is_timecode(c.get(k))]
+        bad = False
+        for k, what in (("start", "시작"), ("end", "끝")):
+            if not is_timecode(c.get(k)):
+                errors.append(_tc_err(i, what, c.get(k) or ""))
+                bad = True
         if bad:
-            errors.append(f"{i}번 클립: {'시작' if 'start' in bad else '끝'} 시각 형식이 올바르지 않습니다 "
-                          f"(예: 01:25:07 또는 01:25:07.5).")
             continue
         s, e = hms_to_sec(c["start"]), hms_to_sec(c["end"])
         if e <= s:
@@ -77,14 +94,35 @@ def validate(spec):
         if e > dur + 0.5:
             errors.append(f"{i}번 클립: 끝({c['end']})이 원본 길이({sec_to_hms(dur, 1)})를 넘습니다.")
             continue
+
+        hl = None
+        if mode == "clip":
+            hs_t, he_t = str(c.get("hl_start") or "").strip(), str(c.get("hl_end") or "").strip()
+            if hs_t or he_t:
+                if not is_timecode(hs_t):
+                    errors.append(_tc_err(i, "하이라이트 시작", hs_t))
+                elif not is_timecode(he_t):
+                    errors.append(_tc_err(i, "하이라이트 끝", he_t))
+                else:
+                    hs, he = hms_to_sec(hs_t), hms_to_sec(he_t)
+                    if he <= hs:
+                        errors.append(f"{i}번 클립: 하이라이트 끝이 하이라이트 시작보다 빠르거나 같습니다.")
+                    elif he > dur + 0.5:
+                        errors.append(f"{i}번 클립: 하이라이트 끝이 원본 길이를 넘습니다.")
+                    else:
+                        hl = (hs, he)
+                        if he - hs > HL_WARN_SEC:
+                            notes.append(f"{i}번 클립: 하이라이트가 {he - hs:.0f}초로 깁니다(보통 10초 내외).")
+            else:
+                notes.append(f"{i}번 클립: 하이라이트를 비워 두어 하이라이트 없이 만듭니다.")
+
         mid = None
         mid_txt = str(c.get("midroll") or "").strip()
-        if mid_txt and i == MIDROLL_CLIP:
+        if mode == "broadcast" and mid_txt and i == MIDROLL_CLIP:
             if not is_timecode(mid_txt):
-                errors.append(f"{i}번 클립: 중간광고 시각 형식이 올바르지 않습니다.")
-            elif not active["midroll"]:
-                errors.append(f"{i}번 클립: 중간광고 시각을 입력했지만 사용할 중간광고 소재가 없습니다 "
-                              f"(소재 관리에서 등록하거나 '사용'으로 바꿔 주세요).")
+                errors.append(_tc_err(i, "중간광고", mid_txt))
+            elif not sel["midroll"]:
+                errors.append("1부에 중간광고를 넣으려면 소재 관리에서 중간광고 영상을 먼저 등록해 주세요.")
             else:
                 mid = hms_to_sec(mid_txt)
                 if not (s + packager.MIDROLL_MARGIN <= mid <= e - packager.MIDROLL_MARGIN):
@@ -92,34 +130,33 @@ def validate(spec):
                                   f"(시작 {packager.MIDROLL_MARGIN:.0f}초 후 ~ 끝 "
                                   f"{packager.MIDROLL_MARGIN:.0f}초 전)이어야 합니다.")
                     mid = None
+        order = packager.plan_segments(sel["intro"], sel["outros"],
+                                       sel["midroll"] if mid is not None else None, mid, hl)
         clips.append({"no": i, "name": name, "start": c["start"], "end": c["end"],
-                      "s": s, "e": e, "mid": mid})
+                      "s": s, "e": e, "mid": mid, "hl": hl, "order": order})
     if errors:
         return errors, notes, None
 
     # 소재 정보
     infos = {}
-    paths_used = [p for p in [active["intro"], *active["outros"]] if p]
-    if any(c["mid"] is not None for c in clips):
-        paths_used.append(active["midroll"])
-    for p in paths_used:
-        d = probe.describe(p)
-        if not d:
-            return [f"소재 파일을 읽을 수 없습니다: {p.name}"], notes, None
-        infos[str(p)] = d
-    if not active["intro"]:
-        notes.append("인트로: 사용 안 함")
-    if not active["outros"]:
-        notes.append("아웃트로: 사용 안 함")
-    if active["midroll"] and all(c["mid"] is None for c in clips):
-        notes.append("중간광고: 클립 1에 시각을 입력하지 않아 넣지 않습니다.")
+    for c in clips:
+        for key, p in c["order"]:
+            if key in ("HL", "MAIN", "MAIN_A", "MAIN_B") or not p or str(p) in infos:
+                continue
+            d = probe.describe(p)
+            if not d:
+                return [f"소재 파일을 읽을 수 없습니다: {Path(p).name}"], notes, None
+            infos[str(p)] = d
+    if mode == "broadcast" and not sel["intro"]:
+        notes.append("인트로 없이 만듭니다.")
+    if not sel["outros"]:
+        notes.append("아웃트로 없이 만듭니다.")
 
     # 디스크 여유 공간(대략: 원본 비트레이트의 2배로 추정)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         free = shutil.disk_usage(out_dir).free
-        extra = sum(i["vdur"] for i in infos.values())
-        total = sum(c["e"] - c["s"] for c in clips) + extra * len(clips)
+        total = sum(_weight(c, infos) for c in clips)
         need = (main["size"] / max(dur, 1)) * total * 2 if main["size"] else 0
         if need and free < need:
             notes.append(f"저장 폴더 여유 공간이 부족할 수 있습니다 (여유 {free / 1e9:.1f}GB, "
@@ -133,7 +170,18 @@ def validate(spec):
     enc = encoder.choose(bool(use_gpu))
     if use_gpu and enc["id"] == "cpu":
         notes.append("이 PC에서 쓸 수 있는 그래픽카드 인코더가 없어 CPU로 처리합니다.")
-    return [], notes, Prepared(spec, main, active, infos, clips, enc, out_dir)
+    return [], notes, Prepared(spec, main, infos, clips, enc, out_dir)
+
+
+def _weight(c, infos):
+    """완성본 길이(초) — 진행률 가중치."""
+    w = c["e"] - c["s"]
+    for key, p in c["order"]:
+        if key == "HL":
+            w += p[1] - p[0]
+        elif p and key not in ("MAIN", "MAIN_A", "MAIN_B"):
+            w += infos[str(p)]["vdur"]
+    return w
 
 
 def _unique_path(out_dir, name):
@@ -156,7 +204,7 @@ class JobRunner:
 
     @staticmethod
     def _idle():
-        return {"status": "idle", "progress": 0.0, "clip_index": 0, "clip_count": 0,
+        return {"status": "idle", "mode": "", "progress": 0.0, "clip_index": 0, "clip_count": 0,
                 "clip_name": "", "clip_progress": 0.0, "log": [], "results": [],
                 "started": None, "finished": None, "output_dir": ""}
 
@@ -189,8 +237,8 @@ class JobRunner:
             return {"ok": False, "errors": errors, "notes": notes}
         self._cancel.clear()
         st = self._idle()
-        st.update(status="running", clip_count=len(prep.clips), started=time.time(),
-                  output_dir=str(prep.out_dir))
+        st.update(status="running", mode=spec.get("mode") or "clip", clip_count=len(prep.clips),
+                  started=time.time(), output_dir=str(prep.out_dir))
         with self._lock:
             self._state = st
         for n in notes:
@@ -206,21 +254,19 @@ class JobRunner:
 
     # ---------- 실행 ----------
     def _run(self, prep):
-        main = prep.main
-        # 전체 진행률: 클립별 출력 길이로 가중
-        weights = []
-        for c in prep.clips:
-            w = c["e"] - c["s"]
-            w += sum(prep.infos[str(p)]["vdur"] for p in
-                     [prep.active["intro"], *prep.active["outros"]] if p)
-            if c["mid"] is not None:
-                w += prep.infos[str(prep.active["midroll"])]["vdur"]
-            weights.append(w)
+        weights = [_weight(c, prep.infos) for c in prep.clips]
         total_w = sum(weights) or 1
         done_w = 0.0
         status = "done"
+        logged = set()
         try:
             for idx, c in enumerate(prep.clips):
+                for k, p in c["order"]:  # 소재 변환 내용은 소재마다 한 번만 알림
+                    if p and k not in ("HL",) and str(p) in prep.infos and str(p) not in logged:
+                        logged.add(str(p))
+                        conv = packager.conversions(prep.infos[str(p)], prep.main)
+                        if conv:
+                            self._log(f"[변환] {packager.label(k)}: " + ", ".join(conv))
                 self._set(clip_index=idx + 1, clip_name=c["name"], clip_progress=0.0)
                 res = self._one(prep, c, lambda f, dw=done_w, w=weights[idx]: self._set(
                     clip_progress=f, progress=(dw + f * w) / total_w))
@@ -240,25 +286,17 @@ class JobRunner:
         self._set(status=status, finished=time.time())
 
     def _one(self, prep, c, on_progress):
-        main, active = prep.main, prep.active
-        order = packager.plan_segments(active["intro"], active["outros"], active["midroll"], c["mid"])
+        main = prep.main
         out = _unique_path(prep.out_dir, c["name"])
         tmp = out.with_name(out.stem + ".작업중.mp4")
         res = {"name": c["name"], "start": c["start"], "end": c["end"], "file": str(out),
                "status": "error", "message": "", "duration": None, "joins": [],
-               "midroll": sec_to_hms(c["mid"], 2) if c["mid"] is not None else ""}
-
-        if c["no"] == prep.clips[0]["no"]:  # 소재 변환 내용은 첫 클립에서 한 번만 알림
-            for k, p in order:
-                if p:
-                    conv = packager.conversions(prep.infos[str(p)], main)
-                    if conv:
-                        self._log(f"[변환] {packager.label(k)}: " + ", ".join(conv))
-
+               "midroll": sec_to_hms(c["mid"], 2) if c["mid"] is not None else "",
+               "highlight": (f"{sec_to_hms(c['hl'][0], 2)}~{sec_to_hms(c['hl'][1], 2)}" if c["hl"] else "")}
         enc = prep.enc
         audio_br = settings.load()["audio_bitrate"]
         while True:
-            cmd, segs = packager.build_cmd(prep.spec["source"], c["s"], c["e"], main, order,
+            cmd, segs = packager.build_cmd(prep.spec["source"], c["s"], c["e"], main, c["order"],
                                            prep.infos, tmp, enc["args"], audio_br, c["mid"])
             want = sum(n for _, n in segs) / main["fps"]
             self._log(f"[{c['no']}] {c['name']}: " + " → ".join(packager.label(k) for k, _ in segs)

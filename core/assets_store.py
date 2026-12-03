@@ -165,6 +165,37 @@ def move(item_id, delta):
             _save(lib)
 
 
+def select(intro=True, outro_ids=None, midroll=True):
+    """작업에 쓸 소재: {'intro': Path|None, 'outros': [Path...], 'midroll': Path|None}
+    outro_ids: 붙일 아웃트로 id 목록(None 이면 전부). 순서는 소재 관리의 순서.
+    지정한 아웃트로가 삭제됐거나 파일이 사라졌으면 AssetError."""
+    lib = load()
+    missing = []
+
+    def path_of(it):
+        if not it:
+            return None
+        p = item_path(it)
+        if not p.exists():
+            missing.append(it["name"])
+        return p
+
+    if outro_ids is None:
+        outs = lib["outros"]
+    else:
+        want = [str(x) for x in outro_ids]
+        known = {it["id"] for it in lib["outros"]}
+        if any(x not in known for x in want):
+            raise AssetError("선택한 아웃트로 중 소재 관리에서 삭제된 것이 있습니다. 아웃트로를 다시 골라 주세요.")
+        outs = [it for it in lib["outros"] if it["id"] in want]
+    res = {"intro": path_of(lib["intro"]) if intro else None,
+           "midroll": path_of(lib["midroll"]) if midroll else None,
+           "outros": [path_of(it) for it in outs]}
+    if missing:
+        raise AssetError("보관된 소재 파일이 없어졌습니다. 소재 관리에서 다시 등록해 주세요: " + ", ".join(missing))
+    return res
+
+
 def active():
     """완성본에 쓸 소재: {'intro': Path|None, 'outros': [Path...], 'midroll': Path|None}
     사용 안 함으로 둔 것은 빠짐. 파일이 사라졌으면 AssetError."""

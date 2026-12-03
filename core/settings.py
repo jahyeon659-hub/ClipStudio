@@ -12,7 +12,8 @@ DEFAULTS = {
     "audio_bitrate": "192k",
     "last_source_dir": "",
     "auto_update_check": True,
-    "draft": None,             # 마지막 작업 화면(원본·클립 목록) — 다시 켜도 이어서
+    "draft": None,             # 클립 만들기 마지막 화면(원본·클립 목록) — 다시 켜도 이어서
+    "draft_broadcast": None,   # 방송 분할하기 마지막 화면
 }
 _lock = threading.Lock()
 

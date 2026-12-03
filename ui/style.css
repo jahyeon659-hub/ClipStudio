@@ -26,7 +26,8 @@ main { padding: 18px 20px 40px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
 .card h2 { font-size: 15px; margin: 0 0 10px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.card-head h2 { margin: 0; }
+.card-head h2 { margin: 0; white-space: nowrap; }
+.lineCount { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { color: var(--muted); padding: 28px 8px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; }
 
 .btn { border: 1px solid #cfd5df; background: #fff; color: var(--text); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; white-space: nowrap; }
@@ -109,5 +110,37 @@ pre#log { background: #f6f7f9; border-radius: 8px; padding: 10px; max-height: 26
 
 .updbar { display: flex; align-items: center; gap: 10px; padding: 9px 20px; background: #e8f0ff; border-bottom: 1px solid #c9d8f8; color: #1d3f8a; }
 .upd-progress { width: 220px; margin: 0; }
+
+/* 0.2.0: 하이라이트·방송 분할 */
+.lead { margin: 0 0 12px; }
+.row.tight { margin: 6px 0; gap: 6px; }
+.row.rtop { align-items: flex-start; }
+.txt { flex: 1; min-width: 0; border: 1px solid #d5dae3; border-radius: 7px; padding: 7px 9px; font: inherit; }
+.btn.hl-ghost { color: #8a3ffc; border-color: #d9c5fb; background: #f5effe; }
+.chip.hl { background: #f1e8ff; color: #7a2fe0; font-weight: 600; }
+.subline { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hl-tag { color: #7a2fe0; font-weight: 600; font-size: 12px; }
+table.clips tr.main-row td { border-bottom: 0; }
+table.clips tr.sub-row td { padding-top: 0; }
+.warn { color: var(--warn); }
+.oktxt { color: var(--ok); }
+.errtxt { color: var(--danger); }
+.spin-sm { display: inline-block; width: 12px; height: 12px; border: 2px solid #dbe3f3; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; }
+.script { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.script .empty { border: 0; }
+.ln { display: flex; gap: 10px; padding: 3px 8px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f3f4f7; }
+.ln:hover { background: #f3f7ff; }
+.ln .t { font-family: Consolas, monospace; color: var(--primary); flex: none; font-size: 12px; padding-top: 1px; }
+.ln.flash { background: #fff3c4; }
+mark { background: #ffe58a; padding: 0 1px; }
+.cand { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+.cand.warnbox { border-color: #f2d6a6; background: #fffaf0; }
+.cand.chosen { border-color: var(--primary); background: #f3f7ff; }
+.cand .small { color: var(--muted); }
+.cand-btns { display: flex; gap: 6px; margin-top: 6px; }
+.outroPick { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.pick { display: flex; align-items: center; gap: 6px; }
+.introRow.off { opacity: .6; }
+.midBox .label, .row .label { flex: none; }
 
 @media (max-width: 1100px) { .grid, .asset-grid { grid-template-columns: 1fr; } }

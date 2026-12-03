@@ -2,7 +2,8 @@
 #   .\build.ps1     → %LOCALAPPDATA%\ClipStudio-build\release\ClipStudio-Setup-<버전>.exe
 # 버전은 core\version.py 의 VERSION 하나만 고치면 됨.
 # 빌드 결과(수백 MB)는 OneDrive 동기화를 피하려고 프로젝트 폴더 밖에 만듦.
-# 필요: Python + requirements.txt + pyinstaller, Inno Setup 6, ffmpeg/ffprobe(PATH 또는 $env:FFMPEG_DIR)
+# 필요: Python + requirements.txt + pyinstaller, Inno Setup 6, ffmpeg/ffprobe(PATH 또는 $env:FFMPEG_DIR),
+#       yt-dlp.exe(PATH 또는 $env:YTDLP_EXE)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -19,13 +20,16 @@ foreach ($t in "ffmpeg.exe", "ffprobe.exe") {
         Copy-Item "$ffdir\$t" "$B\bin\$t" -Force
     }
 }
+# yt-dlp (방송 분할하기: 유튜브 자막 받기). 실행 후에는 사용자 폴더로 복사해 스스로 업데이트함
+$ytdlp = if ($env:YTDLP_EXE) { $env:YTDLP_EXE } else { (Get-Command yt-dlp).Source }
+Copy-Item $ytdlp "$B\bin\yt-dlp.exe" -Force
 
 # 실행 파일 (폴더형: 시작이 빠름)
 foreach ($d in "$B\work", "$B\dist") { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 python -m PyInstaller --noconfirm --clean --windowed --onedir --name ClipStudio `
     --workpath "$B\work" --distpath "$B\dist" --specpath "$B\work" `
     --add-data "$PSScriptRoot\ui;ui" `
-    --add-binary "$B\bin\ffmpeg.exe;bin" --add-binary "$B\bin\ffprobe.exe;bin" `
+    --add-binary "$B\bin\ffmpeg.exe;bin" --add-binary "$B\bin\ffprobe.exe;bin" --add-binary "$B\bin\yt-dlp.exe;bin" `
     app.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 실패" }
 

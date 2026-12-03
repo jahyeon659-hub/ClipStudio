@@ -31,9 +31,13 @@ def _video_fit(info, main):
     return ""
 
 
-def plan_segments(intro, outros, midroll_path, mid):
-    """구성 순서. 각 항목은 ('MAIN'|'MAIN_A'|'MAIN_B'|'intro'|'midroll'|'outroN', 경로|None)."""
+def plan_segments(intro, outros, midroll_path, mid, highlight=None):
+    """구성 순서. 각 항목은 ('HL'|'MAIN'|'MAIN_A'|'MAIN_B'|'intro'|'midroll'|'outroN', 경로|(시작,끝)|None).
+    클립 만들기:   하이라이트 → 본 영상 → 아웃트로들
+    방송 분할하기: 인트로 → 본 영상(→ 중간광고 → 본 영상 뒷부분) → 아웃트로들"""
     order = []
+    if highlight:
+        order.append(("HL", tuple(highlight)))
     if intro:
         order.append(("intro", intro))
     if mid is None:
@@ -45,7 +49,7 @@ def plan_segments(intro, outros, midroll_path, mid):
 
 
 LABELS = {"MAIN": "본 영상", "MAIN_A": "본 영상 앞부분", "MAIN_B": "본 영상 뒷부분",
-          "intro": "인트로", "midroll": "중간광고"}
+          "HL": "하이라이트", "intro": "인트로", "midroll": "중간광고"}
 
 
 def label(key):
@@ -89,6 +93,17 @@ def build_cmd(src, s, e, main, order, infos, out, enc_args, audio_bitrate="192k"
     for key, path in order:
         if key == "MAIN_B":
             cat.append("[vmb][amb]")
+            continue
+        if key == "HL":
+            # 하이라이트: 원본의 다른 구간을 따로 읽어 프레임/샘플 개수로 정확히 자름
+            hs, he = path
+            inputs += ["-ss", f"{hs:.3f}", "-t", f"{he - hs + 1:.3f}", "-i", str(src)]
+            n = max(1, round((he - hs) * FPS))
+            v, a = chains(k, main, n, round(n / FPS * SR))
+            fc += [v + f"[v{k}]", a + f"[a{k}]"]
+            cat.append(f"[v{k}][a{k}]")
+            segs.append((key, n))
+            k += 1
             continue
         if key in ("MAIN", "MAIN_A"):
             # 앞뒤 1초 여유만 읽고, 필터에서 프레임/샘플 개수로 정확히 자름

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ClipStudio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">ClipStudio <span id="ver" class="muted"></span></div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="make">클립 만들기</button>
+    <button class="tab" data-tab="assets">소재 관리</button>
+    <button class="tab" data-tab="settings">설정</button>
+  </nav>
+</header>
+
+<div id="updBar" class="updbar hidden">
+  <span id="updText"></span>
+  <div class="progress upd-progress hidden" id="updProg"><div class="bar" id="updBarFill"></div></div>
+  <span class="spacer"></span>
+  <button class="btn sm primary" id="btnUpdNow">지금 업데이트</button>
+  <button class="btn sm" id="btnUpdLater">나중에</button>
+</div>
+<main>
+  <!-- ===== 클립 만들기 ===== -->
+  <section id="tab-make" class="page active">
+    <div class="grid">
+      <div class="col-left">
+        <div class="card">
+          <div class="card-head">
+            <h2>원본 영상</h2>
+            <button id="btnSource" class="btn">원본 선택…</button>
+          </div>
+          <div id="srcEmpty" class="empty">원본 영상 파일을 선택하세요. 원본 파일은 수정되지 않습니다.</div>
+          <div id="srcBox" class="hidden">
+            <div class="src-name" id="srcName"></div>
+            <div class="muted small" id="srcInfo"></div>
+            <video id="player" controls preload="metadata"></video>
+            <div class="seekbar">
+              <span class="now" id="nowTime">00:00:00.00</span>
+              <span class="steps">
+                <button class="btn sm" data-seek="-5">−5초</button>
+                <button class="btn sm" data-seek="-1">−1초</button>
+                <button class="btn sm" data-seek="-0.1">−0.1</button>
+                <button class="btn sm" data-seek="0.1">+0.1</button>
+                <button class="btn sm" data-seek="1">+1초</button>
+                <button class="btn sm" data-seek="5">+5초</button>
+              </span>
+            </div>
+            <div class="setbar">
+              <span class="muted small">현재 위치를 <b id="selLabel">1번 클립</b>의</span>
+              <button class="btn sm primary-ghost" data-set="start">시작으로</button>
+              <button class="btn sm primary-ghost" data-set="end">끝으로</button>
+              <button class="btn sm primary-ghost" data-set="midroll" id="btnSetMid">중간광고 시점으로</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="card">
+          <div class="card-head">
+            <h2>클립 목록</h2>
+            <button id="btnAddClip" class="btn">+ 클립 추가</button>
+          </div>
+          <table class="clips">
+            <thead><tr>
+              <th></th><th>#</th><th>이름</th><th>시작</th><th>끝</th><th>길이</th><th>중간광고</th><th></th>
+            </tr></thead>
+            <tbody id="clipRows"></tbody>
+          </table>
+          <div class="muted small hint">시각은 <code>01:25:07</code> 또는 <code>01:25:07.5</code>처럼 입력합니다.
+            시각 옆 ▶ 를 누르면 그 위치로 이동합니다. 중간광고는 클립 1에만 넣으며, 비워 두면 넣지 않습니다.</div>
+        </div>
+
+        <div class="card">
+          <h2>완성본 구성</h2>
+          <div id="compose" class="compose"></div>
+          <div class="row out-row">
+            <span class="label">저장 폴더</span>
+            <span id="outDir" class="path"></span>
+            <button id="btnOutDir" class="btn sm">변경…</button>
+          </div>
+          <label class="row check"><input type="checkbox" id="chkGpu"> 빠른 처리(그래픽카드 사용)
+            <span class="muted small" id="gpuNote"></span></label>
+          <div id="checkMsg" class="msgs"></div>
+          <div class="actions">
+            <button id="btnStart" class="btn primary big">완성본 만들기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="jobCard">
+      <div class="card-head">
+        <h2 id="jobTitle">작업 중</h2>
+        <div>
+          <button id="btnOpenOut" class="btn sm hidden">저장 폴더 열기</button>
+          <button id="btnCancel" class="btn sm danger">취소</button>
+        </div>
+      </div>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+      <div class="row small"><span id="jobLine"></span><span class="spacer"></span><span id="jobTime" class="muted"></span></div>
+      <div id="results"></div>
+      <details><summary class="muted small">작업 기록</summary><pre id="log"></pre></details>
+    </div>
+  </section>
+
+  <!-- ===== 소재 관리 ===== -->
+  <section id="tab-assets" class="page">
+    <p class="muted">등록한 소재는 이 PC의 프로그램 데이터 폴더에 복사해 보관합니다(인터넷 업로드 없음). 프로그램을 업데이트해도 유지됩니다.
+      해상도·프레임·오디오가 달라도 완성본을 만들 때 원본에 맞춰 자동 변환하며, 화면 비율이 다르면 검은 여백을 넣습니다.</p>
+    <div class="asset-grid">
+      <div class="card">
+        <div class="card-head"><h2>인트로</h2><span class="muted small">1개</span></div>
+        <div id="slot-intro"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>중간광고</h2><span class="muted small">1개 · 클립 1에만</span></div>
+        <div id="slot-midroll"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>아웃트로</h2>
+        <button class="btn" id="btnAddOutro">+ 아웃트로 추가</button></div>
+      <div class="muted small">위에서부터 순서대로 붙습니다.</div>
+      <div id="slot-outros"></div>
+    </div>
+  </section>
+
+  <!-- ===== 설정 ===== -->
+  <section id="tab-settings" class="page">
+    <div class="card">
+      <h2>설정</h2>
+      <div class="row"><span class="label">기본 저장 폴더</span><span id="setOutDir" class="path"></span>
+        <button class="btn sm" id="btnOutDir2">변경…</button></div>
+      <div class="row"><span class="label">화질</span>
+        <span>CPU 인코딩(libx264, veryfast, CRF 18) — 기본값</span></div>
+      <div class="row"><span class="label">그래픽카드</span><span id="gpuName" class="muted">확인 중…</span></div>
+      <div class="row"><span class="label">소재·설정 폴더</span><span id="dataDir" class="path"></span>
+        <button class="btn sm" id="btnDataDir">열기</button></div>
+      <div class="row"><span class="label">버전</span><span id="ver2"></span>
+        <button class="btn sm" id="btnCheckUpd">업데이트 확인</button><span id="updMsg" class="muted small"></span></div>
+      <label class="row check"><span class="label"></span><input type="checkbox" id="chkAutoUpd"> 프로그램을 켤 때 새 버전 확인</label>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="modalTitle">미리보기</h2><button class="btn sm" id="modalClose">닫기</button></div>
+    <video id="modalVideo" controls></video>
+  </div>
+</div>
+<div id="ask" class="modal hidden">
+  <div class="modal-box ask-box">
+    <h2 id="askTitle">확인</h2>
+    <p id="askText"></p>
+    <div class="actions"><button class="btn" id="askNo">취소</button>&nbsp;<button class="btn primary" id="askYes">확인</button></div>
+  </div>
+</div>
+<div id="busy"class="busy hidden"><div class="busy-box"><div class="spinner"></div><span id="busyText">처리 중…</span></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
